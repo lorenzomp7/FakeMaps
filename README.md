@@ -1,79 +1,98 @@
 # FakeMaps
 
-Mappa web con un'interfaccia **ispirata** a Google Maps, costruita da zero con dati e software open source.
+🇬🇧 English · [🇮🇹 Italiano](README.it.md)
 
-## 🗺️ [Apri la mappa → lorenzomp7.github.io/FakeMaps](https://lorenzomp7.github.io/FakeMaps/)
+A web map with an interface **inspired by** Google Maps, built from scratch with open data and open-source software.
 
-Funziona nel browser, da computer e da telefono, senza installare nulla e senza account.
+## 🗺️ [Open the map → lorenzomp7.github.io/FakeMaps](https://lorenzomp7.github.io/FakeMaps/)
 
-> ⚠️ **Progetto personale, non ufficiale e senza scopo di lucro.**
-> FakeMaps è un esercizio di sviluppo fatto per studio e uso personale.
-> Non è affiliato, approvato o sponsorizzato da Google LLC.
-> **Nessuna riga di codice di Google Maps è stata copiata.** Vedi [Avviso legale](#avviso-legale).
+It runs in the browser, on desktop and mobile, with nothing to install and no account.
 
-## Cosa fa
-- Mappa vettoriale a tutto schermo con tre stili (Predefinita, Chiara, Minimal), etichette in italiano
-- Ricerca con suggerimenti mentre scrivi
-- Filtri rapidi per categoria (Ristoranti, Hotel, Musei, Farmacie…) con «Cerca in questa zona»
-- Scheda del luogo: indirizzo, orari, sito, telefono, accessibilità, tutti i tag OSM nella scheda «Informazioni»
-- Azioni: Indicazioni, Salva, Nelle vicinanze, Condividi, Copia coordinate, Suggerisci una modifica (su OpenStreetMap)
-- Indicazioni stradali in auto, a piedi e in bici, con percorsi alternativi e passaggi
-- Tasto destro (o pressione lunga su telefono) per inserire un pin
-- La tua posizione, zoom, scala
-- Salvati e Recenti (solo nel tuo browser), link condivisibili
-- Su telefono: pannello che sale dal basso e si trascina; su desktop: colonna laterale comprimibile
+> ⚠️ **Personal, unofficial, non-profit project.**
+> FakeMaps is a development exercise made for study and personal use.
+> It is not affiliated with, endorsed by, or sponsored by Google LLC.
+> **Not a single line of Google Maps code was copied.** See the [Legal notice](#legal-notice).
 
-## Avviso legale
+## What it does
+- Full-screen vector map with three styles (Default, Light, Minimal) and Italian labels
+- Search with suggestions as you type
+- Quick category filters (Restaurants, Hotels, Things to do, Museums, Transit, Bars, Pharmacies, Fuel, Supermarkets, Parks) with «Search this area»
+- Place card with «Overview» and «Information» tabs: address, opening hours, website, phone, wheelchair accessibility, and every OSM tag in the «Information» tab
+- Actions: Directions, Save, Nearby, Share, Copy coordinates, Suggest an edit (on OpenStreetMap)
+- Directions by car, on foot and by bike, with alternative routes and turn-by-turn steps
+- Right-click (or long press on a phone) to drop a pin
+- Your location, zoom controls, scale
+- Saved places and Recents (stored only in your browser), shareable links, native share sheet where available
+- Menu with «Information and credits» and a link to the source code
+- On a phone: a bottom sheet you can drag up; on desktop: a collapsible side column
 
-**Ispirazione, non copia.** L'interfaccia di FakeMaps richiama quella di Google Maps nella disposizione degli elementi
-(barra di ricerca, filtri, pannello laterale, controlli della mappa). Per ottenerla è stato usato un metodo *clean room*:
+## Privacy
+No account and no tracking. Saved places and recents stay in your browser (`localStorage`). Searches, place lookups and route requests are sent to the public services listed below.
 
-- è stato osservato **solo ciò che chiunque vede** aprendo la pagina pubblica di Google Maps in un browser:
-  posizione e dimensioni degli elementi, comportamento dei pannelli;
-- **non** è stato letto, scaricato, decompilato o copiato il codice sorgente (HTML, CSS, JavaScript) di Google Maps;
-- **non** sono state intercettate o usate API di Google;
-- **tutto il codice di questo repository è stato scritto da zero.**
+## Legal notice
 
-Le osservazioni fatte sono documentate in [`.craft/google-maps/spec.md`](.craft/google-maps/spec.md).
+**Inspiration, not copying.** FakeMaps' interface recalls Google Maps in how its elements are laid out
+(search bar, filters, side panel, map controls). It was built with a *clean room* method:
 
-**Cosa non viene usato di Google.** Nessun marchio, nome di prodotto, logo, icona, marker, font proprietario (Google Sans),
-immagine, testo, dato cartografico, risultato di ricerca o servizio di Google. Le icone sono Material Symbols e il font è Roboto,
-entrambi rilasciati con licenze open source (vedi sotto). Mappe, ricerca e percorsi vengono da OpenStreetMap e servizi collegati.
+- only **what anyone sees** when opening the public Google Maps page in a browser was observed:
+  position and size of elements, behaviour of the panels;
+- the source code (HTML, CSS, JavaScript) of Google Maps was **not** read, downloaded, decompiled or copied;
+- Google APIs were **not** intercepted or used;
+- **all the code in this repository was written from scratch.**
 
-**Marchi.** «Google» e «Google Maps» sono marchi di Google LLC. Sono citati qui solo per indicare la fonte d'ispirazione
-dell'interfaccia, senza alcun legame con Google.
+The observations made are documented in [`.craft/google-maps/spec.md`](.craft/google-maps/spec.md) (in Italian).
 
-**Scopo.** Progetto personale, a scopo di studio e sperimentazione, senza fini commerciali, senza pubblicità e senza raccolta di dati.
-Non è pensato per sostituire servizi di navigazione: i percorsi sono indicativi, verifica sempre la segnaletica.
+**What is not used from Google.** No trademark, product name, logo, icon, marker, proprietary font (Google Sans),
+image, text, map data, search result or Google service. Icons are Material Symbols and the font is Roboto,
+both released under open-source licenses (see below). Maps, search and routes come from OpenStreetMap and related services.
 
-**Segnalazioni.** Se ritieni che qualcosa in questo repository violi un tuo diritto, apri una
-[issue](https://github.com/lorenzomp7/FakeMaps/issues): il contenuto verrà verificato e, se necessario, rimosso.
+**Trademarks.** «Google» and «Google Maps» are trademarks of Google LLC. They are mentioned here only to name the source of
+the interface's inspiration, with no connection to Google.
 
-## Servizi usati (gratuiti, senza chiave)
-| Funzione | Servizio | Regole d'uso |
+**Purpose.** Personal project, for study and experimentation, with no commercial aim, no advertising and no data collection.
+It is not meant to replace navigation services: routes are indicative, always check road signs.
+
+**Reports.** If you believe something in this repository infringes your rights, open an
+[issue](https://github.com/lorenzomp7/FakeMaps/issues): the content will be reviewed and, if necessary, removed.
+
+## Services used (free, no key)
+| Feature | Service | Usage rules |
 |---|---|---|
-| Tile della mappa | [OpenFreeMap](https://openfreemap.org) (OpenMapTiles) | attribuzione OpenStreetMap obbligatoria |
-| Ricerca | [Photon](https://photon.komoot.io) di komoot | uso moderato |
-| Dettagli e categorie | [Nominatim](https://nominatim.openstreetmap.org) | max 1 richiesta al secondo, mai per l'autocompletamento |
-| Categorie (riserva) | [Overpass API](https://overpass-api.de) | uso moderato, spesso sovraccarico |
-| Percorsi | [OSRM di FOSSGIS](https://routing.openstreetmap.de) | uso moderato |
+| Map tiles | [OpenFreeMap](https://openfreemap.org) (OpenMapTiles) | OpenStreetMap attribution required |
+| Search | [Photon](https://photon.komoot.io) by komoot | moderate use |
+| Details and categories | [Nominatim](https://nominatim.openstreetmap.org) | max 1 request per second, never for autocomplete |
+| Categories (fallback) | [Overpass API](https://overpass-api.de) | moderate use, often overloaded |
+| Routing | [OSRM by FOSSGIS](https://routing.openstreetmap.de) | moderate use |
 
-Sono servizi pubblici e condivisi, adatti a un uso personale. Per molti utenti servirebbero istanze proprie o fornitori a pagamento.
+These are shared public services, fine for personal use. Many users would need self-hosted instances or paid providers.
 
-## Avvio in locale
+## Run locally
 ```bash
 npm install
-npm run build:assets   # copia MapLibre, font e icone in vendor/ e assets/
+npm run build:assets   # copies MapLibre, fonts and icons into vendor/ and assets/
 npm run serve          # http://localhost:4173
 ```
-È un sito statico. Ogni push su `main` lo pubblica su GitHub Pages tramite `.github/workflows/pages.yml`.
+It is a static site. Every push to `main` publishes it to GitHub Pages through `.github/workflows/pages.yml`.
 
-## Autori
-- [Lorenzo Mainetti](https://github.com/lorenzomp7): idea, direzione del progetto e revisione
-- Claude (Anthropic): scrittura del codice, sotto la guida di Lorenzo
+`npm run capture` takes screenshots of the app with Playwright, used to compare the interface with the observations in `.craft/`.
 
-## Crediti e licenze
-- Dati © [collaboratori di OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL
+## Project structure
+| Path | Content |
+|---|---|
+| `index.html` | page shell (search bar, panel, controls, menu) |
+| `js/app.js` | interface, map, panels, state |
+| `js/services.js` | Photon, Nominatim, Overpass and OSRM clients |
+| `css/app.css` | styles |
+| `vendor/`, `assets/` | MapLibre GL JS, Roboto font, Material Symbols icons (generated by `build:assets`) |
+| `tools/` | asset build script |
+| `.craft/` | interface observations, capture scripts and reference screenshots |
+
+## Authors
+- [Lorenzo Mainetti](https://github.com/lorenzomp7): idea, project direction and review
+- Claude (Anthropic): code writing, under Lorenzo's guidance
+
+## Credits and licenses
+- Data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL
 - [MapLibre GL JS](https://maplibre.org), BSD-3-Clause (`vendor/maplibre/LICENSE.txt`)
-- Font Roboto, SIL Open Font License 1.1 (`assets/fonts/LICENSE-Roboto.txt`)
-- Icone Material Symbols, Apache 2.0 (`assets/LICENSE-MaterialSymbols.txt`)
+- Roboto font, SIL Open Font License 1.1 (`assets/fonts/LICENSE-Roboto.txt`)
+- Material Symbols icons, Apache 2.0 (`assets/LICENSE-MaterialSymbols.txt`)
