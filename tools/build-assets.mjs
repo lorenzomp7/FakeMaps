@@ -1,5 +1,5 @@
-// Copia le librerie e genera gli asset statici serviti da GitHub Pages.
-// Uso: npm run build:assets
+// Copies the libraries and generates the static assets served by GitHub Pages.
+// Usage: npm run build:assets
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -14,14 +14,14 @@ for (const f of ['maplibre-gl.mjs', 'maplibre-gl-worker.mjs', 'maplibre-gl.css']
 }
 await fs.copyFile(nm('maplibre-gl/LICENSE.txt'), out('vendor/maplibre/LICENSE.txt'));
 
-// 2) Roboto (SIL OFL 1.1), solo latin
+// 2) Roboto (SIL OFL 1.1), latin subset only
 await fs.mkdir(out('assets/fonts'), { recursive: true });
 for (const w of [400, 500, 700]) {
   await fs.copyFile(nm('@fontsource/roboto/files', `roboto-latin-${w}-normal.woff2`), out('assets/fonts', `roboto-${w}.woff2`));
 }
 await fs.copyFile(nm('@fontsource/roboto/LICENSE'), out('assets/fonts/LICENSE-Roboto.txt'));
 
-// 3) Sprite di icone Material Symbols (Apache-2.0)
+// 3) Material Symbols icon sprite (Apache-2.0)
 const icons = [
   'menu', 'search', 'close', 'directions', 'bookmark', 'bookmark-fill', 'history', 'my_location', 'add', 'remove',
   'layers', 'restaurant', 'hotel', 'local_cafe', 'museum', 'local_gas_station', 'local_pharmacy', 'grocery',
@@ -34,10 +34,10 @@ let symbols = '';
 for (const name of icons) {
   const svg = await fs.readFile(nm('@material-symbols/svg-400/outlined', `${name}.svg`), 'utf8');
   const d = [...svg.matchAll(/<path d="([^"]+)"/g)].map((m) => `<path d="${m[1]}"/>`).join('');
-  if (!d) throw new Error(`icona senza path: ${name}`);
+  if (!d) throw new Error(`icon without a path: ${name}`);
   symbols += `<symbol id="i-${name}" viewBox="0 -960 960 960">${d}</symbol>`;
 }
 await fs.writeFile(out('assets/icons.svg'), `<svg xmlns="http://www.w3.org/2000/svg">${symbols}</svg>\n`);
 await fs.copyFile(nm('@material-symbols/svg-400/LICENSE'), out('assets/LICENSE-MaterialSymbols.txt'));
 
-console.log(`ok: vendor/maplibre, assets/fonts, assets/icons.svg (${icons.length} icone)`);
+console.log(`ok: vendor/maplibre, assets/fonts, assets/icons.svg (${icons.length} icons)`);

@@ -1,4 +1,4 @@
-name: Pubblica su GitHub Pages
+name: Publish to GitHub Pages
 
 on:
   push:
@@ -19,7 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Prepara il sito (solo i file serviti)
+      - name: Check translations
+        run: node tools/check-i18n.mjs
+      - name: Prepare the site (served files only)
         run: |
           mkdir _site
           cp -r index.html css js assets vendor .nojekyll _site/

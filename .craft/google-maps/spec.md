@@ -1,44 +1,44 @@
-# Craft spec: interfaccia mappa (riferimento: Google Maps web)
+# Craft spec: map interface (reference: Google Maps web)
 
-Studio fatto il 24/11/2026 solo su ciò che è visibile nella pagina pubblica `google.com/maps/@...` (consentita da robots.txt), a 1024 px (desktop) e 375 px (telefono). Nessun codice sorgente letto. Da qui si riprendono **pattern di interfaccia**, non grafica: niente logo, icone, colori del marchio, testi o immagini di Google.
+Study made on 24/11/2026, only on what is visible on the public page `google.com/maps/@...` (allowed by robots.txt), at 1024 px (desktop) and 375 px (phone). No source code was read. What is taken from it are **interface patterns**, not graphics: no logo, icons, brand colors, text or images from Google.
 
-## Pattern osservati
+## Observed patterns
 
 ### Desktop (≥ 768 px)
-- **Mappa a tutto schermo** come sfondo; tutto il resto galleggia sopra.
-- **Barra laterale stretta a sinistra** (~72 px): icone + etichetta piccola (Salvati, Recenti), voce in fondo isolata.
-- **Barra di ricerca flottante** in alto a sinistra: ~392 × 48 px, angoli completamente arrotondati (raggio 24 px), ombra leggera, icona cerca + azione secondaria a destra.
-- **Chip di filtro** in fila accanto alla ricerca (altezza 32–48 px), scorrevoli in orizzontale.
-- **Pannello di dettaglio a sinistra** quando si seleziona un elemento: larghezza fissa ~408 px, altezza piena, si può comprimere con una linguetta sul bordo destro. Contenuto, dall'alto:
-  1. immagine/anteprima
-  2. titolo (22 px, peso normale) + riga di metadati
-  3. schede (Panoramica / Recensioni / Info), alte 48 px
-  4. **riga di azioni**: 5 pulsanti tondi con icona ed etichetta sotto, larghi 72 px ciascuno; il primo pieno (azione principale), gli altri contornati
-  5. **lista di informazioni**: una riga per dato, icona a sinistra + testo
-- **Controlli mappa in basso a destra**, raggruppati in una colonna stretta (~29 px): posizione, zoom + e − uniti in un unico blocco (angoli arrotondati solo in cima e in fondo).
-- **Selettore livelli** in basso a sinistra: miniatura quadrata con etichetta.
+- **Full-screen map** as the background; everything else floats above it.
+- **Narrow side rail on the left** (~72 px): icons + small label (Saved, Recent), with an isolated item at the bottom.
+- **Floating search bar** at the top left: ~392 × 48 px, fully rounded corners (24 px radius), light shadow, search icon + a secondary action on the right.
+- **Filter chips** in a row next to the search bar (32–48 px high), horizontally scrollable.
+- **Detail panel on the left** when an item is selected: fixed width ~408 px, full height, collapsible with a tab on its right edge. Content, from the top:
+  1. image/preview
+  2. title (22 px, regular weight) + a row of metadata
+  3. tabs (Overview / Reviews / About), 48 px high
+  4. **action row**: 5 round buttons with an icon and a label underneath, 72 px wide each; the first one filled (primary action), the others outlined
+  5. **info list**: one row per data point, icon on the left + text
+- **Map controls at the bottom right**, grouped in a narrow column (~29 px): location, and zoom + and − joined in a single block (rounded corners only at the top and bottom).
+- **Layer switcher** at the bottom left: square thumbnail with a label.
 
-### Telefono (375 px)
-- Barra di ricerca a **tutta larghezza** (margini 8 px), alta 48 px, a pillola; menu a sinistra, avatar a destra.
-- **Pannello dal basso (bottom sheet)** a tutta larghezza, angoli superiori arrotondati (10 px), con maniglia in alto; parte "socchiuso" lasciando vedere la mappa e si trascina verso l'alto.
-- Azioni principali nel pannello come **cerchi da 48 px** con etichetta sotto.
-- **Pulsante "la tua posizione"** a pillola che galleggia appena sopra il pannello.
-- Il pannello di dettaglio del desktop diventa questo stesso bottom sheet.
+### Phone (375 px)
+- **Full-width** search bar (8 px margins), 48 px high, pill-shaped; menu on the left, avatar on the right.
+- **Bottom sheet** panel, full width, rounded top corners (10 px), with a handle at the top; it starts "ajar" so the map stays visible and is dragged upwards.
+- Main actions in the panel as **48 px circles** with a label underneath.
+- **"Your location" button**, pill-shaped, floating just above the panel.
+- The desktop detail panel becomes this same bottom sheet.
 
-### Misure da riusare
-- Scala di spaziature a 8 px (8 / 16 / 24 / 48).
-- Altezza minima dei controlli toccabili: 48 px su telefono.
-- Ombre leggere e corte sugli elementi flottanti (2–4 px di sfocatura).
+### Measurements to reuse
+- 8 px spacing scale (8 / 16 / 24 / 48).
+- Minimum height of touch targets: 48 px on phones.
+- Light, short shadows on floating elements (2–4 px blur).
 
-## Adattamento proposto per BoatRadar
+## Proposed adaptation for BoatRadar
 | Google Maps | BoatRadar |
 |---|---|
-| Ricerca luoghi | Ricerca barca per nome / MMSI / porto |
-| Chip categorie (Ristoranti, Hotel…) | Chip tipo di nave (Passeggeri, Cargo, Pesca, Diporto…) |
-| Scheda luogo a sinistra / bottom sheet | Scheda barca: nome, bandiera, tipo, velocità, rotta, ultima posizione, destinazione |
-| Azioni Indicazioni / Salva / Condividi | Segui sulla mappa / Salva / Mostra rotta / Condividi |
-| Controlli zoom e posizione | Stessi controlli, raggruppati in basso a destra |
-| Selettore livelli | Livelli: mappa / satellite / carta nautica (se disponibile) |
+| Place search | Search a boat by name / MMSI / port |
+| Category chips (Restaurants, Hotels…) | Vessel type chips (Passenger, Cargo, Fishing, Pleasure…) |
+| Place card on the left / bottom sheet | Boat card: name, flag, type, speed, course, last position, destination |
+| Actions Directions / Save / Share | Follow on the map / Save / Show route / Share |
+| Zoom and location controls | Same controls, grouped at the bottom right |
+| Layer switcher | Layers: map / satellite / nautical chart (if available) |
 
-## Cosa NON riprendiamo
-Logo e nome Google, icone proprietarie, il marker rosso, la palette e i font del marchio, testi, immagini. BoatRadar mantiene colori, font e icone propri (o set open source come Material Symbols).
+## What we do NOT take
+Google's logo and name, proprietary icons, the red marker, the brand's palette and fonts, text, images. BoatRadar keeps its own colors, fonts and icons (or open-source sets such as Material Symbols).

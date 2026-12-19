@@ -1,7 +1,10 @@
 import * as maplibregl from '../vendor/maplibre/maplibre-gl.mjs';
-import * as S from './services.js?v=6';
+import * as S from './services.js?v=7';
+import { t, LANG, LANGUAGES, setLang, applyStatic } from './i18n.js?v=7';
 
-// ------------------------------------------------------------------ utilità
+applyStatic(); // translate the static markup of index.html
+
+// ------------------------------------------------------------------ utilities
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const icon = (name, cls = '') => `<svg class="ic ${cls}" aria-hidden="true"><use href="assets/icons.svg#i-${name}"/></svg>`;
@@ -10,7 +13,7 @@ const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = se
 
 const store = {
   get(key, def) { try { return JSON.parse(localStorage.getItem(`pm.${key}`)) ?? def; } catch { return def; } },
-  set(key, val) { try { localStorage.setItem(`pm.${key}`, JSON.stringify(val)); } catch { /* storage non disponibile */ } },
+  set(key, val) { try { localStorage.setItem(`pm.${key}`, JSON.stringify(val)); } catch { /* storage unavailable */ } },
 };
 
 let toastTimer;
@@ -19,22 +22,22 @@ function toast(msg) {
   el.textContent = msg; el.hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
 }
-async function copy(text, msg = 'Copiato negli appunti') {
-  try { await navigator.clipboard.writeText(text); toast(msg); } catch { toast('Impossibile copiare'); }
+async function copy(text, msg = t('toast.copied')) {
+  try { await navigator.clipboard.writeText(text); toast(msg); } catch { toast(t('toast.copyFailed')); }
 }
 const placeKey = (p) => p.id || `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
 const slim = (p) => ({ id: p.id, name: p.name, lat: p.lat, lng: p.lng, key: p.key, value: p.value, cat: p.cat, icon: p.icon, addr: p.addr, short: p.short });
 
-// ------------------------------------------------------------------ stato
+// ------------------------------------------------------------------ state
 const STYLES = {
-  liberty: { label: 'Predefinita', url: 'https://tiles.openfreemap.org/styles/liberty', swatch: 'linear-gradient(135deg,#f2efe9 0 45%,#cde3b8 45% 60%,#aad3df 60%)' },
-  bright: { label: 'Chiara', url: 'https://tiles.openfreemap.org/styles/bright', swatch: 'linear-gradient(135deg,#f8f4f0 0 45%,#d8e8c8 45% 60%,#a0c8f0 60%)' },
-  positron: { label: 'Minimal', url: 'https://tiles.openfreemap.org/styles/positron', swatch: 'linear-gradient(135deg,#fafaf8 0 45%,#e8e8e8 45% 60%,#d4dadc 60%)' },
+  liberty: { label: t('style.liberty'), url: 'https://tiles.openfreemap.org/styles/liberty', swatch: 'linear-gradient(135deg,#f2efe9 0 45%,#cde3b8 45% 60%,#aad3df 60%)' },
+  bright: { label: t('style.bright'), url: 'https://tiles.openfreemap.org/styles/bright', swatch: 'linear-gradient(135deg,#f8f4f0 0 45%,#d8e8c8 45% 60%,#a0c8f0 60%)' },
+  positron: { label: t('style.positron'), url: 'https://tiles.openfreemap.org/styles/positron', swatch: 'linear-gradient(135deg,#fafaf8 0 45%,#e8e8e8 45% 60%,#d4dadc 60%)' },
 };
 
 const state = {
   view: null,            // null | home | results | place | directions | saved | recent | about
-  stack: [],             // viste precedenti per il pulsante indietro
+  stack: [],             // previous views, for the back button
   results: [], resultsTitle: '', category: null,
   place: null, placeTab: 'overview',
   dir: { from: null, to: null, mode: 'car', routes: [], times: {}, sel: 0 },
@@ -44,7 +47,7 @@ const state = {
 };
 if (!STYLES[state.styleId]) state.styleId = 'liberty';
 
-// ------------------------------------------------------------------ mappa
+// ------------------------------------------------------------------ map
 const map = new maplibregl.Map({
   container: 'map',
   style: STYLES[state.styleId].url,
@@ -57,7 +60,7 @@ const map = new maplibregl.Map({
 });
 map.addControl(new maplibregl.AttributionControl({
   compact: false,
-  customAttribution: 'Ricerca <a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a> · Percorsi <a href="https://routing.openstreetmap.de" target="_blank" rel="noopener">OSRM / FOSSGIS</a>',
+  customAttribution: `${t('attribution.search')} <a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a> · ${t('attribution.routes')} <a href="https://routing.openstreetmap.de" target="_blank" rel="noopener">OSRM / FOSSGIS</a>`,
 }), 'bottom-right');
 map.addControl(new maplibregl.ScaleControl({ unit: 'metric', maxWidth: 80 }), 'bottom-right');
 
@@ -102,24 +105,27 @@ function addOverlays() {
       paint: { 'line-color': ['case', ['==', ['get', 'sel'], 1], '#1a6fe0', '#bdc1c6'], 'line-width': 6 } });
   }
 }
-// Etichette in italiano: lo stile di base preferisce l'inglese (name_en).
+// Map labels in the interface language. The base style already prefers English (name_en);
+// for other languages we prefer name:<lang>, then the local name.
 function localizeLabels() {
-  const it = ['coalesce', ['get', 'name:it'], ['get', 'name'], ['get', 'name_en']];
+  const field = LANG === 'en'
+    ? ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name']]
+    : ['coalesce', ['get', `name:${LANG}`], ['get', 'name'], ['get', 'name_en']];
   for (const layer of map.getStyle().layers) {
     if (layer.type !== 'symbol') continue;
     const tf = map.getLayoutProperty(layer.id, 'text-field');
-    if (tf && /name_en|name:latin/.test(JSON.stringify(tf))) map.setLayoutProperty(layer.id, 'text-field', it);
+    if (tf && /name_en|name:latin/.test(JSON.stringify(tf))) map.setLayoutProperty(layer.id, 'text-field', field);
   }
 }
-map.on('style.load', () => { try { localizeLabels(); } catch (e) { console.warn('etichette', e); } addOverlays(); });
-map.on('error', (e) => { if (String(e?.error?.message || '').includes('Failed to fetch')) console.warn('Tile non raggiungibili', e.error); });
+map.on('style.load', () => { try { localizeLabels(); } catch (e) { console.warn('labels', e); } addOverlays(); });
+map.on('error', (e) => { if (String(e?.error?.message || '').includes('Failed to fetch')) console.warn('Tiles unreachable', e.error); });
 
 function setResultsOnMap() {
   map.getSource('results')?.setData(state.view === 'directions' ? emptyFC() : resultsFC());
 }
 function setRouteOnMap() { map.getSource('route')?.setData(routesFC()); }
 
-// Margini per centrare la mappa nella parte visibile (non coperta da pannello o foglio).
+// Padding to center the map in the visible part (not covered by the panel or sheet).
 function mapPadding() {
   const w = window.innerWidth, h = window.innerHeight;
   let p;
@@ -128,7 +134,7 @@ function mapPadding() {
     const panelOpen = panel.dataset.state === 'open';
     p = { top: 80, bottom: 60, left: panelOpen ? 8 + 72 + 408 + 40 : 120, right: 70 };
   }
-  // non lasciare mai meno di 120 px di mappa utile
+  // never leave less than 120 px of usable map
   const fix = (a, b, total) => { const over = p[a] + p[b] - (total - 120); if (over > 0) { const k = (total - 120) / (p[a] + p[b]); p[a] = Math.floor(p[a] * k); p[b] = Math.floor(p[b] * k); } void over; };
   fix('left', 'right', w); fix('top', 'bottom', h);
   return p;
@@ -138,14 +144,14 @@ function centerOffset() {
   return [(p.left - p.right) / 2, (p.top - p.bottom) / 2];
 }
 
-// ------------------------------------------------------------------ elementi
+// ------------------------------------------------------------------ elements
 const panel = $('#panel');
 const content = $('#panel-content');
 const sb = $('#searchbox');
 const q = $('#q');
 const sugBox = $('#suggestions');
 
-// ------------------------------------------------------------------ pannello / foglio dal basso
+// ------------------------------------------------------------------ panel / bottom sheet
 function sheetGeometry() {
   const H = window.innerHeight - 64;
   return { H, full: 0, half: Math.max(0, H - Math.round(window.innerHeight * 0.5)), peek: Math.max(0, H - 200) };
@@ -188,10 +194,10 @@ $('#panel-toggle').addEventListener('click', () => {
   const collapsed = panel.dataset.state === 'collapsed';
   panel.dataset.state = collapsed ? 'open' : 'collapsed';
   document.body.classList.toggle('panel-open', collapsed);
-  $('#panel-toggle').setAttribute('aria-label', collapsed ? 'Comprimi il riquadro laterale' : 'Espandi il riquadro laterale');
+  $('#panel-toggle').setAttribute('aria-label', collapsed ? t('panel.collapse') : t('panel.expand'));
 });
 
-// trascinamento del foglio su telefono
+// dragging the sheet on phones
 (function sheetDrag() {
   let startY = 0, startOff = 0, dragging = false, lastY = 0, lastT = 0, v = 0;
   const current = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sheet-y')) || sheetGeometry().peek;
@@ -241,16 +247,16 @@ function viewHome() {
   const recent = store.get('recent', []).slice(0, 5);
   return `
     <div class="home-only">
-      <h2 class="home-title">Indicazioni stradali</h2>
+      <h2 class="home-title">${t('dir.title')}</h2>
       <div class="home-modes">
         ${S.MODES.map((m) => `<button class="home-mode" data-action="dir-mode" data-mode="${m.id}"><span class="bubble">${icon(m.icon)}</span>${m.label}</button>`).join('')}
       </div>
       <div class="divider"></div>
-      <div class="pane-section-title">Esplora nei dintorni</div>
+      <div class="pane-section-title">${t('home.explore')}</div>
       <div class="explore-grid">
         ${S.CATEGORIES.slice(0, 8).map((c) => `<button class="explore-item" data-action="category" data-cat="${c.id}"><span class="bubble">${icon(c.icon)}</span>${c.label}</button>`).join('')}
       </div>
-      ${recent.length ? `<div class="divider"></div><div class="pane-section-title">Recenti</div>${listHTML(recent, 'recent')}` : ''}
+      ${recent.length ? `<div class="divider"></div><div class="pane-section-title">${t('recent')}</div>${listHTML(recent, 'recent')}` : ''}
     </div>`;
 }
 
@@ -267,16 +273,16 @@ function listHTML(items, kind) {
 function viewResults() {
   const n = state.results.length;
   return `<div class="pane-top"></div>
-    <div class="results-head"><h2>${esc(state.resultsTitle)}</h2>${state.loading ? '' : `<span class="result-sub">${n === 1 ? '1 risultato' : `${n} risultati`}</span>`}</div>
-    ${state.loading ? '<div class="spinner" role="progressbar" aria-label="Caricamento"></div>'
-      : state.loadError ? '<p class="pane-note">Il servizio non risponde in questo momento. Riprova tra poco.</p>'
+    <div class="results-head"><h2>${esc(state.resultsTitle)}</h2>${state.loading ? '' : `<span class="result-sub">${n === 1 ? t('results.one') : t('results.many', { n })}</span>`}</div>
+    ${state.loading ? '<div class="spinner" role="progressbar" aria-label="' + t('loading') + '"></div>'
+      : state.loadError ? `<p class="pane-note">${t('results.error')}</p>`
       : n ? listHTML(state.results, 'result')
-        : '<p class="pane-note">Nessun risultato in quest\'area. Prova a spostare la mappa o a cercare un altro termine.</p>'}`;
+        : `<p class="pane-note">${t('results.empty')}</p>`}`;
 }
 
 function viewPlace() {
   const p = state.place;
-  const t = p.tags || {};
+  const tags = p.tags || {};
   const saved = store.get('saved', []).some((s) => placeKey(s) === placeKey(p));
   const [a, b] = S.heroColors(p.icon);
   const backRow = state.stack.at(-1) === 'results'
@@ -286,74 +292,75 @@ function viewPlace() {
     ${backRow}
     <div class="pane-head">
       <h1 class="pane-title">${esc(p.name)}</h1>
-      <div class="pane-sub">${esc(p.cat || 'Luogo')}${t.cuisine ? ` · ${esc(t.cuisine.replace(/;/g, ', ').replace(/_/g, ' '))}` : ''}${t.wheelchair === 'yes' ? ` · <span title="Accessibile in sedia a rotelle" role="img" aria-label="Accessibile in sedia a rotelle">${icon('accessible')}</span>` : ''}</div>
+      <div class="pane-sub">${esc(p.cat || t('place.generic'))}${tags.cuisine ? ` · ${esc(tags.cuisine.replace(/;/g, ', ').replace(/_/g, ' '))}` : ''}${tags.wheelchair === 'yes' ? ` · <span title="${t('place.wheelchair')}" role="img" aria-label="${t('place.wheelchair')}">${icon('accessible')}</span>` : ''}</div>
     </div>
     <div class="tabs" role="tablist">
-      <button class="tab" role="tab" data-action="tab" data-tab="overview" aria-selected="${state.placeTab === 'overview'}">Panoramica</button>
-      <button class="tab" role="tab" data-action="tab" data-tab="info" aria-selected="${state.placeTab === 'info'}">Informazioni</button>
+      <button class="tab" role="tab" data-action="tab" data-tab="overview" aria-selected="${state.placeTab === 'overview'}">${t('place.tab.overview')}</button>
+      <button class="tab" role="tab" data-action="tab" data-tab="info" aria-selected="${state.placeTab === 'info'}">${t('place.tab.info')}</button>
     </div>`;
   if (state.placeTab === 'info') {
-    const rows = Object.entries(t).filter(([k]) => !k.startsWith('source')).sort(([x], [y]) => x.localeCompare(y));
+    const rows = Object.entries(tags).filter(([k]) => !k.startsWith('source')).sort(([x], [y]) => x.localeCompare(y));
     return `${head}${rows.length
       ? `<table class="tag-table">${rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>`
-      : '<p class="pane-note">Nessuna informazione aggiuntiva su OpenStreetMap per questo luogo.</p>'}`;
+      : `<p class="pane-note">${t('place.noInfo')}</p>`}`;
   }
   const actions = [
-    ['directions', 'Indicazioni', 'directions', true],
-    ['save', saved ? 'Salvato' : 'Salva', saved ? 'bookmark-fill' : 'bookmark'],
-    ['nearby', 'Nelle vicinanze', 'explore_nearby'],
-    ['share', 'Condividi', 'share'],
-    ['copy-coords', 'Copia coordinate', 'content_copy'],
+    ['directions', t('action.directions'), 'directions', true],
+    ['save', saved ? t('action.saved') : t('action.save'), saved ? 'bookmark-fill' : 'bookmark'],
+    ['nearby', t('action.nearby'), 'explore_nearby'],
+    ['share', t('action.share'), 'share'],
+    ['copy-coords', t('action.copyCoords'), 'content_copy'],
   ];
   const osmUrl = p.id ? `https://www.openstreetmap.org/${{ N: 'node', W: 'way', R: 'relation' }[p.id[0]]}/${p.id.slice(1)}` : null;
   const editUrl = p.id ? `https://www.openstreetmap.org/edit?${{ N: 'node', W: 'way', R: 'relation' }[p.id[0]]}=${p.id.slice(1)}`
     : `https://www.openstreetmap.org/note/new#map=19/${p.lat}/${p.lng}`;
-  const site = t.website || t['contact:website'];
-  const phone = t.phone || t['contact:phone'];
+  const site = tags.website || tags['contact:website'];
+  const phone = tags.phone || tags['contact:phone'];
   const coords = `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`;
   const rows = [
     p.addr && `<li><button class="info-row" data-action="copy" data-text="${esc(p.addr)}">${icon('location_on')}<span class="txt">${esc(p.addr)}</span></button></li>`,
-    t.opening_hours && `<li><div class="info-row">${icon('schedule')}<span class="txt hours">${esc(t.opening_hours.replace(/;\s*/g, '\n'))}</span></div></li>`,
+    tags.opening_hours && `<li><div class="info-row">${icon('schedule')}<span class="txt hours">${esc(tags.opening_hours.replace(/;\s*/g, '\n'))}</span></div></li>`,
     site && `<li><a class="info-row" href="${esc(/^https?:/.test(site) ? site : `https://${site}`)}" target="_blank" rel="noopener nofollow">${icon('public')}<span class="txt">${esc(site.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</span></a></li>`,
     phone && `<li><a class="info-row" href="tel:${esc(phone.replace(/\s/g, ''))}">${icon('call')}<span class="txt">${esc(phone)}</span></a></li>`,
-    t.wheelchair === 'yes' && `<li><div class="info-row">${icon('accessible')}<span class="txt">Accessibile in sedia a rotelle</span></div></li>`,
+    tags.wheelchair === 'yes' && `<li><div class="info-row">${icon('accessible')}<span class="txt">${t('place.wheelchair')}</span></div></li>`,
     `<li><button class="info-row" data-action="copy" data-text="${coords}">${icon('trip_origin')}<span class="txt">${coords}</span></button></li>`,
-    osmUrl && `<li><a class="info-row" href="${osmUrl}" target="_blank" rel="noopener">${icon('map')}<span class="txt">Vedi su OpenStreetMap</span></a></li>`,
+    osmUrl && `<li><a class="info-row" href="${osmUrl}" target="_blank" rel="noopener">${icon('map')}<span class="txt">${t('place.viewOsm')}</span></a></li>`,
   ].filter(Boolean).join('');
   return `${head}
     <div class="actions">${actions.map(([act, label, ic, primary]) => `
       <button class="action ${primary ? 'primary' : ''}" data-action="${act}"><span class="bubble">${icon(ic)}</span>${label}</button>`).join('')}
     </div>
     <ul class="info-list">${rows}</ul>
-    ${state.placeLoading ? '<div class="spinner" role="progressbar" aria-label="Caricamento dettagli"></div>' : ''}
-    <div class="pill-wrap"><a class="pill-btn" href="${editUrl}" target="_blank" rel="noopener">${icon('edit')}Suggerisci una modifica</a></div>`;
+    ${state.placeLoading ? '<div class="spinner" role="progressbar" aria-label="' + t('place.loadingDetails') + '"></div>' : ''}
+    <div class="pill-wrap"><a class="pill-btn" href="${editUrl}" target="_blank" rel="noopener">${icon('edit')}${t('place.suggestEdit')}</a></div>`;
 }
 
 function viewSaved() {
   const items = store.get('saved', []);
-  return `<div class="pane-top"></div><div class="results-head"><h2>Salvati</h2></div>
-    ${items.length ? listHTML(items, 'saved') : '<p class="pane-note">Non hai ancora salvato nessun luogo. Apri un luogo e tocca «Salva».</p>'}`;
+  return `<div class="pane-top"></div><div class="results-head"><h2>${t('saved')}</h2></div>
+    ${items.length ? listHTML(items, 'saved') : `<p class="pane-note">${t('saved.empty')}</p>`}`;
 }
 function viewRecent() {
   const items = store.get('recent', []);
-  return `<div class="pane-top"></div><div class="results-head"><h2>Recenti</h2>
-    ${items.length ? '<button class="mode" data-action="clear-recent">Cancella</button>' : ''}</div>
-    ${items.length ? listHTML(items, 'recent') : '<p class="pane-note">I luoghi che apri compariranno qui.</p>'}`;
+  return `<div class="pane-top"></div><div class="results-head"><h2>${t('recent')}</h2>
+    ${items.length ? `<button class="mode" data-action="clear-recent">${t('recent.clear')}</button>` : ''}</div>
+    ${items.length ? listHTML(items, 'recent') : `<p class="pane-note">${t('recent.empty')}</p>`}`;
 }
 function viewAbout() {
+  const a = (url, text) => `<a href="${url}" target="_blank" rel="noopener">${text}</a>`;
   return `<div class="pane-top"></div><div class="pane-head"><h1 class="pane-title">FakeMaps</h1>
-    <div class="pane-sub">Progetto personale, non ufficiale e senza scopo di lucro</div></div>
+    <div class="pane-sub">${t('about.subtitle')}</div></div>
     <div class="about">
-      <p>FakeMaps è un esercizio personale di sviluppo: una mappa web open source con un'interfaccia <strong>ispirata</strong> a Google Maps.</p>
-      <p><strong>Nessuna parte del codice è stata copiata.</strong> Tutto il codice è stato scritto da zero; di Google Maps è stato osservato solo ciò che chiunque vede usando il sito (disposizione e dimensioni degli elementi), senza leggerne il codice.</p>
-      <p>FakeMaps non è affiliata, approvata o sponsorizzata da Google LLC e non usa marchi, logo, icone, immagini, testi, dati o servizi di Google. «Google Maps» è un marchio di Google LLC, citato solo per indicare la fonte d'ispirazione.</p>
-      <h3>Dati e servizi</h3>
-      <p>Dati cartografici © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">collaboratori di OpenStreetMap</a> (ODbL). Tile vettoriali: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> e <a href="https://openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a>.</p>
-      <p>Ricerca: <a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a> di komoot. Dettagli e luoghi nei dintorni: <a href="https://nominatim.openstreetmap.org" target="_blank" rel="noopener">Nominatim</a> e <a href="https://overpass-api.de" target="_blank" rel="noopener">Overpass API</a>. Percorsi: <a href="https://routing.openstreetmap.de" target="_blank" rel="noopener">OSRM di FOSSGIS</a>.</p>
-      <h3>Software</h3>
-      <p><a href="https://maplibre.org" target="_blank" rel="noopener">MapLibre GL JS</a> (BSD-3-Clause), font Roboto (SIL OFL 1.1), icone <a href="https://fonts.google.com/icons" target="_blank" rel="noopener">Material Symbols</a> (Apache 2.0).</p>
-      <h3>Privacy</h3>
-      <p>Nessun account e nessun tracciamento. Luoghi salvati e recenti restano solo in questo browser. Le ricerche vengono inviate ai servizi sopra elencati.</p>
+      <p>${t('about.p1')}</p>
+      <p>${t('about.p2')}</p>
+      <p>${t('about.p3')}</p>
+      <h3>${t('about.dataTitle')}</h3>
+      <p>${t('about.data', { osm: a('https://www.openstreetmap.org/copyright', t('about.osmContributors')), ofm: a('https://openfreemap.org', 'OpenFreeMap'), omt: a('https://openmaptiles.org', 'OpenMapTiles') })}</p>
+      <p>${t('about.services', { photon: a('https://photon.komoot.io', 'Photon'), nominatim: a('https://nominatim.openstreetmap.org', 'Nominatim'), overpass: a('https://overpass-api.de', 'Overpass API'), osrm: a('https://routing.openstreetmap.de', 'OSRM') })}</p>
+      <h3>${t('about.softwareTitle')}</h3>
+      <p>${t('about.software', { maplibre: a('https://maplibre.org', 'MapLibre GL JS'), icons: a('https://fonts.google.com/icons', 'Material Symbols') })}</p>
+      <h3>${t('about.privacyTitle')}</h3>
+      <p>${t('about.privacy')}</p>
     </div>`;
 }
 
@@ -365,7 +372,7 @@ function renderRailRecent() {
     </button>`).join('');
 }
 
-// ------------------------------------------------------------------ luoghi
+// ------------------------------------------------------------------ places
 function rememberRecent(p) {
   const list = store.get('recent', []).filter((x) => placeKey(x) !== placeKey(p));
   list.unshift(slim(p));
@@ -395,10 +402,10 @@ async function openPlace(p, { fly = true, fromResults = false } = {}) {
       const d = await S.details(p, detailsCtl.signal);
       if (d && state.place && placeKey(state.place) === placeKey(p)) {
         state.place = { ...state.place, tags: d.tags, id: state.place.id || d.id, key: state.place.key || d.key,
-          cat: state.place.cat && state.place.cat !== 'Luogo' ? state.place.cat : d.cat, icon: state.place.icon !== 'location_on' ? state.place.icon : d.icon,
+          cat: state.place.cat && state.place.cat !== t('place.generic') ? state.place.cat : d.cat, icon: state.place.icon !== 'location_on' ? state.place.icon : d.icon,
           addr: state.place.addr || d.addr };
       }
-    } catch (e) { if (e.name !== 'AbortError') console.warn('dettagli', e); }
+    } catch (e) { if (e.name !== 'AbortError') console.warn('details', e); }
     state.placeLoading = false;
     if (state.view === 'place') render();
   }
@@ -416,15 +423,15 @@ function setPlaceParam(p) {
 }
 
 async function dropPin(lngLat) {
-  const p = { id: null, name: 'Posizione inserita', lat: lngLat.lat, lng: lngLat.lng, cat: 'Pin', icon: 'location_on', addr: '', tags: {} };
+  const p = { id: null, name: t('pin.name'), lat: lngLat.lat, lng: lngLat.lng, cat: t('pin.cat'), icon: 'location_on', addr: '', tags: {} };
   await openPlace(p, { fly: false });
   try {
     const r = await S.reverse(lngLat.lat, lngLat.lng);
-    if (r && state.place?.lat === p.lat) { state.place.addr = r.addr || r.name; state.place.cat = 'Posizione inserita'; render(); }
-  } catch { /* ignoro */ }
+    if (r && state.place?.lat === p.lat) { state.place.addr = r.addr || r.name; state.place.cat = t('pin.name'); render(); }
+  } catch { /* ignore */ }
 }
 
-// ------------------------------------------------------------------ risultati
+// ------------------------------------------------------------------ results
 function fitResults() {
   if (!state.results.length) return;
   const b = new maplibregl.LngLatBounds();
@@ -459,7 +466,7 @@ async function runSearch(text) {
     showResults(text, items);
   } catch (e) {
     if (e.name === 'AbortError') return;
-    state.loading = false; state.loadError = true; render(); toast('Ricerca non disponibile al momento');
+    state.loading = false; state.loadError = true; render(); toast(t('toast.searchFailed'));
   }
 }
 
@@ -481,27 +488,27 @@ async function runCategory(cat) {
     showResults(cat.label, items, { category: cat.id, fit: false });
   } catch (e) {
     if (e.name === 'AbortError') return;
-    state.loading = false; state.loadError = true; render(); toast('Servizio dei luoghi nei dintorni non disponibile');
+    state.loading = false; state.loadError = true; render(); toast(t('toast.nearbyFailed'));
   }
 }
 
 async function runNearby(p) {
-  state.loadError = false; state.loading = true; state.resultsTitle = `Vicino a ${p.name}`; state.results = []; state.category = null;
+  state.loadError = false; state.loading = true; state.resultsTitle = t('results.near', { name: p.name }); state.results = []; state.category = null;
   state.view = 'results'; render();
   try {
     const items = await S.nearbyAround(p.lat, p.lng, 300);
     const here = new maplibregl.LngLat(p.lng, p.lat);
     items.forEach((x) => { x.dist = here.distanceTo(new maplibregl.LngLat(x.lng, x.lat)); });
     items.sort((x, y) => x.dist - y.dist);
-    showResults(`Vicino a ${p.name}`, items.filter((x) => placeKey(x) !== placeKey(p)));
-  } catch { state.loading = false; state.loadError = true; render(); toast('Servizio non disponibile'); }
+    showResults(t('results.near', { name: p.name }), items.filter((x) => placeKey(x) !== placeKey(p)));
+  } catch { state.loading = false; state.loadError = true; render(); toast(t('toast.serviceFailed')); }
 }
 
-// pulsante "Cerca in questa zona"
+// "Search this area" button
 const areaBtn = document.createElement('button');
 areaBtn.className = 'chip'; areaBtn.hidden = true;
 areaBtn.style.cssText = 'position:fixed;z-index:25;left:50%;transform:translateX(-50%);top:72px;box-shadow:var(--shadow-card)';
-areaBtn.innerHTML = `${icon('search')}Cerca in questa zona`;
+areaBtn.innerHTML = `${icon('search')}${t('area.search')}`;
 document.body.append(areaBtn);
 areaBtn.addEventListener('click', () => { const cat = S.CATEGORIES.find((c) => c.id === state.category); if (cat) runCategory(cat); });
 function hideAreaButton() { areaBtn.hidden = true; }
@@ -511,7 +518,7 @@ map.on('moveend', (e) => {
   areaBtn.hidden = !(state.category && state.view === 'results');
 });
 
-// ------------------------------------------------------------------ indicazioni
+// ------------------------------------------------------------------ directions
 function clearRoute() {
   state.dir.routes = []; state.dir.times = {};
   setRouteOnMap(); originMarker.remove();
@@ -520,7 +527,7 @@ function openDirections({ to = null, mode } = {}) {
   closeSuggestions();
   if (mode) state.dir.mode = mode;
   state.dir.to = to || state.dir.to;
-  state.dir.from = state.dir.from || (state.myPos ? { name: 'La tua posizione', lat: state.myPos.lat, lng: state.myPos.lng, me: true } : null);
+  state.dir.from = state.dir.from || (state.myPos ? { name: t('locate.label'), lat: state.myPos.lat, lng: state.myPos.lng, me: true } : null);
   state.dir.sel = 0;
   if (state.view === 'place') state.stack.push('place');
   state.view = 'directions'; panel.dataset.state = 'open'; document.body.classList.add('panel-open');
@@ -535,26 +542,26 @@ function viewDirections() {
   const r = routes[sel];
   return `
     <div class="dir-head">
-      <button class="icon-btn" data-action="back" aria-label="Chiudi indicazioni">${icon('arrow_back')}</button>
+      <button class="icon-btn" data-action="back" aria-label="${t('dir.close')}">${icon('arrow_back')}</button>
       <div class="dir-fields">
-        <div class="dir-field from">${icon('trip_origin')}<input id="dir-from" placeholder="Scegli il punto di partenza" value="${esc(from?.name || '')}" autocomplete="off" aria-label="Partenza"><ul class="suggestions" role="listbox" hidden></ul></div>
-        <div class="dir-field to">${icon('location_on')}<input id="dir-to" placeholder="Scegli la destinazione" value="${esc(to?.name || '')}" autocomplete="off" aria-label="Destinazione"><ul class="suggestions" role="listbox" hidden></ul></div>
+        <div class="dir-field from">${icon('trip_origin')}<input id="dir-from" placeholder="${t('dir.from.placeholder')}" value="${esc(from?.name || '')}" autocomplete="off" aria-label="${t('dir.from.aria')}"><ul class="suggestions" role="listbox" hidden></ul></div>
+        <div class="dir-field to">${icon('location_on')}<input id="dir-to" placeholder="${t('dir.to.placeholder')}" value="${esc(to?.name || '')}" autocomplete="off" aria-label="${t('dir.to.aria')}"><ul class="suggestions" role="listbox" hidden></ul></div>
       </div>
-      <button class="icon-btn" data-action="swap" aria-label="Inverti partenza e destinazione" style="margin-top:20px">${icon('swap_vert')}</button>
+      <button class="icon-btn" data-action="swap" aria-label="${t('dir.swap')}" style="margin-top:20px">${icon('swap_vert')}</button>
     </div>
-    <div class="modes" role="group" aria-label="Mezzo di trasporto">
+    <div class="modes" role="group" aria-label="${t('dir.modes')}">
       ${S.MODES.map((m) => `<button class="mode" data-action="mode" data-mode="${m.id}" aria-pressed="${m.id === mode}" aria-label="${m.label}">${icon(m.icon)}${times[m.id] ? S.fmtDuration(times[m.id]) : ''}</button>`).join('')}
     </div>
-    ${!from || !to ? `<p class="pane-note">${!from ? 'Scegli il punto di partenza, oppure tocca «La tua posizione».' : 'Scegli la destinazione.'}</p>
-      ${!from ? `<div class="pill-wrap" style="justify-content:flex-start;padding-top:0"><button class="pill-btn" data-action="from-me">${icon('my_location')}Usa la tua posizione</button></div>` : ''}`
-    : state.dirLoading ? '<div class="spinner" role="progressbar" aria-label="Calcolo del percorso"></div>'
-      : !routes.length ? '<p class="pane-note">Nessun percorso trovato tra questi due punti.</p>'
+    ${!from || !to ? `<p class="pane-note">${!from ? t('dir.pickFrom') : t('dir.pickTo')}</p>
+      ${!from ? `<div class="pill-wrap" style="justify-content:flex-start;padding-top:0"><button class="pill-btn" data-action="from-me">${icon('my_location')}${t('dir.useLocation')}</button></div>` : ''}`
+    : state.dirLoading ? '<div class="spinner" role="progressbar" aria-label="' + t('dir.calculating') + '"></div>'
+      : !routes.length ? `<p class="pane-note">${t('dir.none')}</p>`
         : `${routes.map((rt, i) => `<div class="route-card ${i === sel ? 'sel' : ''}" data-action="route" data-i="${i}" role="button" tabindex="0">
               <div class="route-time">${S.fmtDuration(rt.duration)}</div>
-              <div class="route-dist">${S.fmtDistance(rt.distance)}${rt.legs?.[0]?.summary ? ` · via ${esc(rt.legs[0].summary)}` : ''}${i === 0 ? ' · Percorso più veloce' : ''}</div></div>`).join('')}
-          <div class="pane-section-title">Passaggi</div>
+              <div class="route-dist">${S.fmtDistance(rt.distance)}${rt.legs?.[0]?.summary ? ` · ${esc(t('dir.via', { name: rt.legs[0].summary }))}` : ''}${i === 0 ? ` · ${t('dir.fastest')}` : ''}</div></div>`).join('')}
+          <div class="pane-section-title">${t('dir.steps')}</div>
           <ol class="steps">${(r.legs?.[0]?.steps || []).map((st) => `<li class="step">${icon(S.stepIcon(st))}<div><div>${esc(S.stepText(st))}</div>${st.distance ? `<div class="step-dist">${S.fmtDistance(st.distance)}</div>` : ''}</div></li>`).join('')}</ol>
-          <p class="pane-note" style="font-size:12px">Percorsi calcolati con OSRM sui dati OpenStreetMap. Verifica sempre la segnaletica.</p>`}`;
+          <p class="pane-note" style="font-size:12px">${t('dir.disclaimer')}</p>`}`;
 }
 
 function bindDirections() {
@@ -585,13 +592,13 @@ async function computeRoutes() {
     const b = new maplibregl.LngLatBounds();
     routes[0].geometry.coordinates.forEach((c) => b.extend(c));
     map.fitBounds(b, { padding: mapPadding(), duration: 600 });
-    // tempi degli altri mezzi, per i pulsanti in alto
+    // travel times of the other modes, for the buttons at the top
     for (const m of S.MODES.filter((x) => x.id !== mode && !state.dir.times[x.id])) {
       S.route(from, to, m.id, routeCtl.signal).then((rs) => { state.dir.times[m.id] = rs[0]?.duration; if (state.view === 'directions') updateModeTimes(); }).catch(() => {});
     }
   } catch (e) {
     if (e.name === 'AbortError') return;
-    state.dir.routes = []; state.dirLoading = false; setRouteOnMap(); render(); toast('Servizio percorsi non disponibile');
+    state.dir.routes = []; state.dirLoading = false; setRouteOnMap(); render(); toast(t('toast.routeFailed'));
   }
 }
 function updateModeTimes() {
@@ -602,7 +609,7 @@ function updateModeTimes() {
   });
 }
 
-// ------------------------------------------------------------------ autocompletamento
+// ------------------------------------------------------------------ autocomplete
 function attachAutocomplete(input, list, onPick, { onSubmit } = {}) {
   let items = [], idx = -1, ctl;
   const close = () => { list.hidden = true; items = []; idx = -1; input.setAttribute('aria-expanded', 'false'); if (input === q) sb.classList.remove('has-suggestions'); };
@@ -610,7 +617,7 @@ function attachAutocomplete(input, list, onPick, { onSubmit } = {}) {
     list.innerHTML = items.length ? items.map((p, i) => `
       <li role="option" aria-selected="${i === idx}" data-i="${i}">${icon(p._recent ? 'history' : (p.icon || 'location_on'))}
         <div class="sug-text"><div class="sug-main">${esc(p.name)}</div><div class="sug-sub">${esc(p.short || p.addr || p.cat || '')}</div></div></li>`).join('')
-      : '<li class="sug-empty">Nessun suggerimento</li>';
+      : `<li class="sug-empty">${t('suggestions.none')}</li>`;
     list.hidden = false; input.setAttribute('aria-expanded', 'true');
     if (input === q) sb.classList.add('has-suggestions');
   };
@@ -652,7 +659,7 @@ function attachAutocomplete(input, list, onPick, { onSubmit } = {}) {
 const mainAC = attachAutocomplete(q, sugBox, (p) => { state.results = []; setResultsOnMap(); openPlace(p); }, { onSubmit: runSearch });
 function closeSuggestions() { mainAC.close(); }
 
-// ------------------------------------------------------------------ chip
+// ------------------------------------------------------------------ chips
 function renderChips() {
   $('#chips').innerHTML = S.CATEGORIES.map((c) => `<button class="chip" data-action="category" data-cat="${c.id}" aria-pressed="false">${icon(c.icon)}${c.label}</button>`).join('');
 }
@@ -660,7 +667,7 @@ function updateChips() {
   document.querySelectorAll('#chips .chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cat === state.category && state.view === 'results')));
 }
 
-// ------------------------------------------------------------------ livelli
+// ------------------------------------------------------------------ layers
 function renderLayers() {
   $('#layers-pop').innerHTML = Object.entries(STYLES).map(([id, s]) => `
     <button class="layer-opt" data-action="set-style" data-style="${id}" aria-pressed="${id === state.styleId}">
@@ -676,18 +683,18 @@ function toggleLayers(force) {
 }
 $('#layers-btn').addEventListener('click', (e) => { e.stopPropagation(); renderLayers(); toggleLayers(); });
 
-// ------------------------------------------------------------------ posizione
+// ------------------------------------------------------------------ location
 function locate() {
-  if (!navigator.geolocation) { toast('Posizione non disponibile su questo dispositivo'); return; }
-  toast('Ricerca della posizione…');
+  if (!navigator.geolocation) { toast(t('toast.noGeolocation')); return; }
+  toast(t('toast.locating'));
   navigator.geolocation.getCurrentPosition((pos) => {
     state.myPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
     meMarker.setLngLat([state.myPos.lng, state.myPos.lat]).addTo(map);
     $('.ctrl.locate').classList.add('on');
     map.flyTo({ center: [state.myPos.lng, state.myPos.lat], zoom: Math.max(map.getZoom(), 15), offset: centerOffset() });
     $('#toast').hidden = true;
-    if (state.view === 'directions' && !state.dir.from) { state.dir.from = { name: 'La tua posizione', ...state.myPos, me: true }; render(); computeRoutes(); }
-  }, () => toast('Non è stato possibile ottenere la tua posizione'), { enableHighAccuracy: true, timeout: 10000 });
+    if (state.view === 'directions' && !state.dir.from) { state.dir.from = { name: t('locate.label'), ...state.myPos, me: true }; render(); computeRoutes(); }
+  }, () => toast(t('toast.locateFailed')), { enableHighAccuracy: true, timeout: 10000 });
 }
 
 // ------------------------------------------------------------------ menu
@@ -704,10 +711,10 @@ function clearAll() {
 
 async function share(url, title) {
   if (navigator.share) { try { await navigator.share({ title, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  copy(url, 'Link copiato');
+  copy(url, t('toast.linkCopied'));
 }
 
-// ------------------------------------------------------------------ azioni (delegazione)
+// ------------------------------------------------------------------ actions (event delegation)
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-action]');
   if (!$('#layers-pop').hidden && !e.target.closest('#layers-pop, #layers-btn')) toggleLayers(false);
@@ -741,12 +748,12 @@ document.addEventListener('click', (e) => {
       const k = placeKey(state.place);
       const exists = list.some((s) => placeKey(s) === k);
       store.set('saved', exists ? list.filter((s) => placeKey(s) !== k) : [slim(state.place), ...list]);
-      toast(exists ? 'Rimosso dai salvati' : 'Salvato'); render(); break;
+      toast(exists ? t('toast.removed') : t('action.saved')); render(); break;
     }
     case 'nearby': runNearby(state.place); break;
     case 'share': share(location.href, state.place?.name); break;
     case 'share-map': closeDrawer(); share(location.href, 'FakeMaps'); break;
-    case 'copy-coords': copy(`${state.place.lat.toFixed(6)}, ${state.place.lng.toFixed(6)}`, 'Coordinate copiate'); break;
+    case 'copy-coords': copy(`${state.place.lat.toFixed(6)}, ${state.place.lng.toFixed(6)}`, t('toast.coordsCopied')); break;
     case 'copy': copy(el.dataset.text); break;
     case 'locate': locate(); break;
     case 'zoom-in': map.zoomIn(); break;
@@ -764,7 +771,7 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// evidenzia il marker quando si passa sopra a un risultato
+// highlight the marker when hovering a result
 let hlId = null;
 content.addEventListener('pointerover', (e) => {
   const b = e.target.closest('[data-action="open-result"]');
@@ -784,14 +791,14 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// ------------------------------------------------------------------ click sulla mappa
+// ------------------------------------------------------------------ map clicks
 function placeFromFeature(f, lngLat) {
   const pr = f.properties || {};
   const value = pr.subclass || pr.class || null;
   const key = value ? S.guessKey(value) : null;
   const coords = f.geometry?.type === 'Point' ? f.geometry.coordinates : [lngLat.lng, lngLat.lat];
   return {
-    id: null, name: pr['name:it'] || pr.name, lat: coords[1], lng: coords[0], key, value,
+    id: null, name: pr[`name:${LANG}`] || pr.name, lat: coords[1], lng: coords[0], key, value,
     cat: S.categoryLabel(key, value), icon: S.categoryIcon(key, value), addr: '', tags: {},
   };
 }
@@ -825,7 +832,15 @@ map.on('contextmenu', (e) => dropPin(e.lngLat));
   map.on('touchcancel', () => clearTimeout(timer));
 })();
 
-// ------------------------------------------------------------------ avvio
+// ------------------------------------------------------------------ startup
+// language selector (drawer): saving the choice reloads the page
+(function languageSelect() {
+  const sel = $('#lang-select');
+  sel.innerHTML = Object.entries(LANGUAGES).map(([code, name]) => `<option value="${code}" lang="${code}">${name}</option>`).join('');
+  sel.value = LANG;
+  sel.addEventListener('change', () => setLang(sel.value));
+})();
+
 renderChips();
 renderLayers();
 window.addEventListener('resize', debounce(() => {
@@ -837,7 +852,7 @@ window.addEventListener('resize', debounce(() => {
 if (isMobile()) { state.view = 'home'; panel.dataset.state = 'open'; setSheet('peek'); }
 render();
 
-// link condiviso: ?place=lat,lng&name=...&id=...
+// shared link: ?place=lat,lng&name=...&id=...
 (function restoreFromUrl() {
   const u = new URL(location.href);
   const pl = u.searchParams.get('place');
@@ -845,5 +860,5 @@ render();
   const [lat, lng] = pl.split(',').map(Number);
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
   const id = u.searchParams.get('id');
-  map.once('load', () => openPlace({ id: /^[NWR]\d+$/.test(id || '') ? id : null, name: u.searchParams.get('name') || 'Luogo', lat, lng, icon: 'location_on', cat: 'Luogo', addr: '', tags: {} }, { fly: !location.hash }));
+  map.once('load', () => openPlace({ id: /^[NWR]\d+$/.test(id || '') ? id : null, name: u.searchParams.get('name') || t('place.generic'), lat, lng, icon: 'location_on', cat: t('place.generic'), addr: '', tags: {} }, { fly: !location.hash }));
 })();
