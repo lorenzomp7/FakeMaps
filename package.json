@@ -1,11 +1,12 @@
 {
   "name": "fakemaps",
   "version": "1.0.0",
-  "description": "Mappa web con interfaccia in stile Google Maps, basata su OpenStreetMap",
+  "description": "Web map with a Google Maps-inspired interface, based on OpenStreetMap",
   "scripts": {
     "build:assets": "node tools/build-assets.mjs",
     "serve": "npx --yes http-server . -p 4173 -c-1",
-    "capture": "node .craft/scripts/capture.mjs"
+    "capture": "node .craft/scripts/capture.mjs",
+    "check:i18n": "node tools/check-i18n.mjs"
   },
   "repository": {
     "type": "git",

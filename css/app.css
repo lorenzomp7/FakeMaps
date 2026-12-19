@@ -1,5 +1,5 @@
-/* FakeMaps — interfaccia in stile "mappa a tutto schermo + elementi flottanti".
-   Misure ricavate dallo studio clean room in .craft/google-maps/spec.md */
+/* FakeMaps — "full-screen map + floating elements" interface.
+   Measurements come from the clean-room study in .craft/google-maps/spec.md */
 
 @font-face { font-family: 'Roboto'; font-weight: 400; font-display: swap; src: url('../assets/fonts/roboto-400.woff2') format('woff2'); }
 @font-face { font-family: 'Roboto'; font-weight: 500; font-display: swap; src: url('../assets/fonts/roboto-500.woff2') format('woff2'); }
@@ -49,7 +49,7 @@ a { color: var(--accent); }
 .icon-btn.accent { color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* ---------- Barra laterale (rail) ---------- */
+/* ---------- Side rail ---------- */
 #rail {
   position: fixed; left: 0; top: 0; bottom: 0; width: var(--rail-w); z-index: 30;
   background: var(--surface); box-shadow: 1px 0 0 var(--divider);
@@ -72,7 +72,7 @@ a { color: var(--accent); }
 .rail-thumb .ic { color: var(--accent); width: 20px; height: 20px; }
 .rail-bottom { margin-top: auto; }
 
-/* ---------- Ricerca ---------- */
+/* ---------- Search ---------- */
 #searchbox {
   position: fixed; z-index: 40; left: calc(var(--rail-w) + 16px); top: 16px; width: var(--search-w); height: 48px;
   display: flex; align-items: center; background: var(--surface); border-radius: var(--radius-pill);
@@ -105,7 +105,7 @@ a { color: var(--accent); }
 .sug-sub { font-size: 13px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sug-empty { color: var(--text-2); cursor: default !important; }
 
-/* ---------- Chip ---------- */
+/* ---------- Chips ---------- */
 .chips {
   position: fixed; z-index: 20; top: 16px; left: calc(var(--rail-w) + 16px + var(--search-w) + 16px); right: 96px;
   display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 8px 2px; margin-top: -8px;
@@ -121,7 +121,7 @@ a { color: var(--accent); }
 .chip[aria-pressed="true"] { background: var(--accent-soft); color: #0b3d91; }
 .chip[aria-pressed="true"] .ic { color: var(--accent); }
 
-/* ---------- Pannello ---------- */
+/* ---------- Panel ---------- */
 #panel {
   position: fixed; z-index: 35; left: calc(var(--rail-w) + 8px); top: 8px; bottom: 8px; width: var(--panel-w);
   background: var(--surface); border-radius: 16px; box-shadow: var(--shadow-card);
@@ -198,7 +198,7 @@ a.info-row:hover, button.info-row:hover { background: var(--hover); }
 .tag-table td { padding: 6px 0; border-bottom: 1px solid var(--divider); vertical-align: top; overflow-wrap: anywhere; }
 .tag-table td:first-child { color: var(--text-2); width: 40%; padding-right: 12px; }
 
-/* elenco risultati */
+/* results list */
 .results { list-style: none; margin: 0; padding: 0 0 16px; }
 .result {
   display: flex; gap: 16px; padding: 16px 24px; border-bottom: 1px solid var(--divider); cursor: pointer; width: 100%; text-align: left;
@@ -216,7 +216,7 @@ a.info-row:hover, button.info-row:hover { background: var(--hover); }
 .spinner { width: 28px; height: 28px; border: 3px solid var(--accent-soft); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; margin: 24px auto; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* indicazioni */
+/* directions */
 .dir-head { padding: 16px 16px 8px 8px; display: flex; gap: 4px; align-items: flex-start; }
 .dir-fields { flex: 1; display: flex; flex-direction: column; gap: 8px; position: relative; }
 .dir-field { display: flex; align-items: center; gap: 12px; position: relative; }
@@ -243,7 +243,7 @@ a.info-row:hover, button.info-row:hover { background: var(--hover); }
 .step .ic { color: var(--text-2); }
 .step-dist { color: var(--text-3); font-size: 12px; }
 
-/* ---------- Controlli mappa ---------- */
+/* ---------- Map controls ---------- */
 .controls {
   position: fixed; z-index: 20; right: 20px; bottom: 36px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
 }
@@ -260,7 +260,7 @@ a.info-row:hover, button.info-row:hover { background: var(--hover); }
 .ctrl-group .ctrl:first-child { border-radius: 8px 8px 0 0; border-bottom: 1px solid var(--divider); }
 .ctrl-group .ctrl:last-child { border-radius: 0 0 8px 8px; }
 
-/* Livelli */
+/* Layers */
 .layers-btn {
   position: fixed; z-index: 20; left: calc(var(--rail-w) + 16px); bottom: 24px; width: 76px; height: 76px; border-radius: 10px;
   border: 2px solid var(--surface); box-shadow: var(--shadow-card); overflow: hidden; padding: 0; transition: left .25s var(--ease);
@@ -282,7 +282,7 @@ body.panel-open .layers-pop { left: calc(var(--rail-w) + 8px + var(--panel-w) + 
 .layer-opt[aria-pressed="true"] { color: var(--accent); font-weight: 500; }
 .layer-opt[aria-pressed="true"] .sw { border-color: var(--accent); }
 
-/* attribuzione e scala in basso a destra, piccole come una barra di stato */
+/* attribution and scale at the bottom right, small like a status bar */
 .maplibregl-ctrl-bottom-right { display: flex; flex-direction: row-reverse; align-items: flex-end; }
 .maplibregl-ctrl-bottom-right .maplibregl-ctrl { margin: 0 !important; }
 .maplibregl-ctrl-attrib.maplibregl-compact { min-height: 18px; }
@@ -317,6 +317,12 @@ body.panel-open .layers-pop { left: calc(var(--rail-w) + 8px + var(--panel-w) + 
 .drawer-list button:hover, .drawer-list a:hover { background: var(--hover); }
 .drawer-list .ic { color: var(--text-2); }
 .drawer-list .sep { height: 1px; background: var(--divider); margin: 8px 0; }
+.drawer-list .lang-row { display: flex; align-items: center; gap: 24px; min-height: 48px; padding: 0 24px; }
+.drawer-list .lang-row select {
+  flex: 1; min-width: 0; height: 36px; padding: 0 8px; font: inherit; font-size: 14px; color: var(--text);
+  background: transparent; border: 1px solid var(--divider); border-radius: 8px; cursor: pointer;
+}
+.drawer-list .lang-row select:hover { background: var(--hover); }
 
 .toast {
   position: fixed; z-index: 80; left: 50%; bottom: 32px; transform: translateX(-50%); background: #323232; color: #fff;
@@ -327,7 +333,7 @@ body.panel-open .layers-pop { left: calc(var(--rail-w) + 8px + var(--panel-w) + 
 .about h3 { color: var(--text); font-size: 15px; font-weight: 500; margin: 20px 0 6px; }
 .about p { margin: 0 0 8px; }
 
-/* ---------- Telefono (< 768 px) ---------- */
+/* ---------- Phone (< 768 px) ---------- */
 @media (max-width: 767.98px) {
   :root { --ctrl: 44px; }
   #rail { display: none; }

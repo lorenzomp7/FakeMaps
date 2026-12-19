@@ -5,7 +5,7 @@ const [, , url, outDir, label = 'ref'] = process.argv;
 if (!url || !outDir) { console.error('usage: capture.mjs <url> <outDir> [label]'); process.exit(1); }
 const widths = { mobile: 375, tablet: 768, desktop: 1440 };
 await fs.mkdir(outDir, { recursive: true });
-// Usa Chrome di sistema se il download dei browser di Playwright è bloccato (CHROME_PATH=/usr/bin/google-chrome).
+// Use the system Chrome if downloading Playwright's browsers is blocked (CHROME_PATH=/usr/bin/google-chrome).
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || undefined,
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],

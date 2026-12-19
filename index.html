@@ -1,112 +1,117 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>FakeMaps</title>
-  <meta name="description" content="Mappa web basata su OpenStreetMap: cerca luoghi, esplora i dintorni e calcola percorsi.">
+  <meta name="description" content="Web map based on OpenStreetMap: search places, explore nearby and get directions.">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
-  <link rel="stylesheet" href="css/app.css?v=6">
-  <script type="module" src="js/app.js?v=6"></script>
+  <link rel="stylesheet" href="css/app.css?v=7">
+  <script type="module" src="js/app.js?v=7"></script>
 </head>
 <body>
-  <main id="map" aria-label="Mappa"></main>
+  <main id="map" aria-label="Map" data-i18n-attr="aria-label:map.aria"></main>
 
-  <!-- Barra laterale (desktop) -->
-  <nav id="rail" aria-label="Navigazione principale">
-    <button class="rail-menu icon-btn" data-action="open-drawer" aria-label="Menu" title="Menu">
+  <!-- Side rail (desktop) -->
+  <nav id="rail" aria-label="Main navigation" data-i18n-attr="aria-label:nav.main">
+    <button class="rail-menu icon-btn" data-action="open-drawer" aria-label="Menu" title="Menu" data-i18n-attr="aria-label:menu,title:menu">
       <svg class="ic"><use href="assets/icons.svg#i-menu"/></svg>
     </button>
-    <button class="rail-item" data-action="show-saved" aria-label="Salvati">
-      <svg class="ic"><use href="assets/icons.svg#i-bookmark"/></svg><span>Salvati</span>
+    <button class="rail-item" data-action="show-saved" aria-label="Saved" data-i18n-attr="aria-label:saved">
+      <svg class="ic"><use href="assets/icons.svg#i-bookmark"/></svg><span data-i18n="saved">Saved</span>
     </button>
-    <button class="rail-item" data-action="show-recent" aria-label="Recenti">
-      <svg class="ic"><use href="assets/icons.svg#i-history"/></svg><span>Recenti</span>
+    <button class="rail-item" data-action="show-recent" aria-label="Recent" data-i18n-attr="aria-label:recent">
+      <svg class="ic"><use href="assets/icons.svg#i-history"/></svg><span data-i18n="recent">Recent</span>
     </button>
     <div class="rail-sep" role="presentation"></div>
     <div id="rail-recent" class="rail-recent"></div>
-    <button class="rail-item rail-bottom" data-action="show-about" aria-label="Informazioni">
-      <svg class="ic"><use href="assets/icons.svg#i-info"/></svg><span>Info</span>
+    <button class="rail-item rail-bottom" data-action="show-about" aria-label="About" data-i18n-attr="aria-label:about.aria">
+      <svg class="ic"><use href="assets/icons.svg#i-info"/></svg><span data-i18n="rail.about">About</span>
     </button>
   </nav>
 
-  <!-- Pannello di dettaglio: colonna a sinistra su desktop, pannello dal basso su telefono -->
-  <aside id="panel" aria-label="Dettagli" data-state="closed" data-sheet="peek">
+  <!-- Details panel: left column on desktop, bottom sheet on phones -->
+  <aside id="panel" aria-label="Details" data-i18n-attr="aria-label:panel.details" data-state="closed" data-sheet="peek">
     <div class="sheet-grab" aria-hidden="true"><span class="sheet-handle"></span></div>
     <div id="panel-content" class="panel-content"></div>
-    <button id="panel-toggle" class="panel-toggle" aria-label="Comprimi il riquadro laterale" title="Comprimi il riquadro laterale">
+    <button id="panel-toggle" class="panel-toggle" aria-label="Collapse side panel" title="Collapse side panel" data-i18n-attr="aria-label:panel.collapse,title:panel.collapse">
       <svg class="ic"><use href="assets/icons.svg#i-chevron_left"/></svg>
     </button>
   </aside>
 
-  <!-- Ricerca -->
+  <!-- Search -->
   <div id="searchbox" role="search">
-    <button class="icon-btn sb-menu" data-action="open-drawer" aria-label="Menu">
+    <button class="icon-btn sb-menu" data-action="open-drawer" aria-label="Menu" data-i18n-attr="aria-label:menu">
       <svg class="ic"><use href="assets/icons.svg#i-menu"/></svg>
     </button>
-    <button class="icon-btn sb-back" data-action="back" aria-label="Indietro">
+    <button class="icon-btn sb-back" data-action="back" aria-label="Back" data-i18n-attr="aria-label:back">
       <svg class="ic"><use href="assets/icons.svg#i-arrow_back"/></svg>
     </button>
-    <input id="q" type="search" placeholder="Cerca su FakeMaps" autocomplete="off" spellcheck="false"
-           aria-label="Cerca su FakeMaps" aria-controls="suggestions" aria-expanded="false" role="combobox">
-    <button class="icon-btn sb-search" data-action="search" aria-label="Cerca">
+    <input id="q" type="search" placeholder="Search FakeMaps" autocomplete="off" spellcheck="false"
+           aria-label="Search FakeMaps" aria-controls="suggestions" aria-expanded="false" role="combobox"
+           data-i18n-attr="placeholder:search.placeholder,aria-label:search.placeholder">
+    <button class="icon-btn sb-search" data-action="search" aria-label="Search" data-i18n-attr="aria-label:search">
       <svg class="ic"><use href="assets/icons.svg#i-search"/></svg>
     </button>
     <span class="sb-divider" role="presentation"></span>
-    <button class="icon-btn sb-directions accent" data-action="directions" aria-label="Indicazioni stradali" title="Indicazioni stradali">
+    <button class="icon-btn sb-directions accent" data-action="directions" aria-label="Directions" title="Directions" data-i18n-attr="aria-label:directions,title:directions">
       <svg class="ic"><use href="assets/icons.svg#i-directions"/></svg>
     </button>
-    <button class="icon-btn sb-clear" data-action="clear" aria-label="Chiudi">
+    <button class="icon-btn sb-clear" data-action="clear" aria-label="Close" data-i18n-attr="aria-label:close">
       <svg class="ic"><use href="assets/icons.svg#i-close"/></svg>
     </button>
-    <ul id="suggestions" class="suggestions" role="listbox" aria-label="Suggerimenti" hidden></ul>
+    <ul id="suggestions" class="suggestions" role="listbox" aria-label="Suggestions" data-i18n-attr="aria-label:suggestions" hidden></ul>
   </div>
 
-  <!-- Filtri per categoria -->
-  <div id="chips" class="chips" role="toolbar" aria-label="Cerca nei dintorni"></div>
+  <!-- Category filters -->
+  <div id="chips" class="chips" role="toolbar" aria-label="Search nearby" data-i18n-attr="aria-label:chips.aria"></div>
 
-  <!-- Livelli -->
-  <button id="layers-btn" class="layers-btn" aria-label="Livelli" aria-haspopup="true" aria-expanded="false">
+  <!-- Layers -->
+  <button id="layers-btn" class="layers-btn" aria-label="Layers" data-i18n-attr="aria-label:layers" aria-haspopup="true" aria-expanded="false">
     <span class="layers-thumb" aria-hidden="true"></span>
-    <span class="layers-label"><svg class="ic"><use href="assets/icons.svg#i-layers"/></svg>Livelli</span>
+    <span class="layers-label"><svg class="ic"><use href="assets/icons.svg#i-layers"/></svg><span data-i18n="layers">Layers</span></span>
   </button>
-  <div id="layers-pop" class="layers-pop" role="dialog" aria-label="Tipo di mappa" hidden></div>
+  <div id="layers-pop" class="layers-pop" role="dialog" aria-label="Map type" data-i18n-attr="aria-label:layers.mapType" hidden></div>
 
-  <!-- Controlli mappa -->
+  <!-- Map controls -->
   <div id="controls" class="controls">
-    <button class="ctrl locate" data-action="locate" aria-label="Mostra la tua posizione" title="Mostra la tua posizione">
-      <svg class="ic"><use href="assets/icons.svg#i-my_location"/></svg><span class="locate-label">La tua posizione</span>
+    <button class="ctrl locate" data-action="locate" aria-label="Show your location" title="Show your location" data-i18n-attr="aria-label:locate,title:locate">
+      <svg class="ic"><use href="assets/icons.svg#i-my_location"/></svg><span class="locate-label" data-i18n="locate.label">Your location</span>
     </button>
     <div class="ctrl-group zoom">
-      <button class="ctrl" data-action="zoom-in" aria-label="Aumenta lo zoom" title="Aumenta lo zoom">
+      <button class="ctrl" data-action="zoom-in" aria-label="Zoom in" title="Zoom in" data-i18n-attr="aria-label:zoom.in,title:zoom.in">
         <svg class="ic"><use href="assets/icons.svg#i-add"/></svg>
       </button>
-      <button class="ctrl" data-action="zoom-out" aria-label="Diminuisci lo zoom" title="Diminuisci lo zoom">
+      <button class="ctrl" data-action="zoom-out" aria-label="Zoom out" title="Zoom out" data-i18n-attr="aria-label:zoom.out,title:zoom.out">
         <svg class="ic"><use href="assets/icons.svg#i-remove"/></svg>
       </button>
     </div>
   </div>
 
-  <!-- Menu laterale -->
+  <!-- Side menu -->
   <div id="scrim" class="scrim" hidden></div>
-  <nav id="drawer" class="drawer" aria-label="Menu" hidden>
+  <nav id="drawer" class="drawer" aria-label="Menu" data-i18n-attr="aria-label:menu" hidden>
     <div class="drawer-head">
       <span class="brand"><svg class="ic"><use href="assets/icons.svg#i-location_on-fill"/></svg>FakeMaps</span>
-      <button class="icon-btn" data-action="close-drawer" aria-label="Chiudi menu">
+      <button class="icon-btn" data-action="close-drawer" aria-label="Close menu" data-i18n-attr="aria-label:drawer.close">
         <svg class="ic"><use href="assets/icons.svg#i-close"/></svg>
       </button>
     </div>
     <ul class="drawer-list">
-      <li><button data-action="show-saved"><svg class="ic"><use href="assets/icons.svg#i-bookmark"/></svg>Salvati</button></li>
-      <li><button data-action="show-recent"><svg class="ic"><use href="assets/icons.svg#i-history"/></svg>Recenti</button></li>
-      <li><button data-action="directions"><svg class="ic"><use href="assets/icons.svg#i-directions"/></svg>Indicazioni stradali</button></li>
-      <li><button data-action="open-layers"><svg class="ic"><use href="assets/icons.svg#i-layers"/></svg>Tipo di mappa</button></li>
-      <li><button data-action="share-map"><svg class="ic"><use href="assets/icons.svg#i-share"/></svg>Condividi questa mappa</button></li>
+      <li><button data-action="show-saved"><svg class="ic"><use href="assets/icons.svg#i-bookmark"/></svg><span data-i18n="saved">Saved</span></button></li>
+      <li><button data-action="show-recent"><svg class="ic"><use href="assets/icons.svg#i-history"/></svg><span data-i18n="recent">Recent</span></button></li>
+      <li><button data-action="directions"><svg class="ic"><use href="assets/icons.svg#i-directions"/></svg><span data-i18n="directions">Directions</span></button></li>
+      <li><button data-action="open-layers"><svg class="ic"><use href="assets/icons.svg#i-layers"/></svg><span data-i18n="layers.mapType">Map type</span></button></li>
+      <li><button data-action="share-map"><svg class="ic"><use href="assets/icons.svg#i-share"/></svg><span data-i18n="drawer.share">Share this map</span></button></li>
+      <li class="lang-row">
+        <svg class="ic"><use href="assets/icons.svg#i-public"/></svg>
+        <select id="lang-select" aria-label="Language" data-i18n-attr="aria-label:drawer.language"></select>
+      </li>
       <li class="sep" role="presentation"></li>
-      <li><button data-action="show-about"><svg class="ic"><use href="assets/icons.svg#i-info"/></svg>Informazioni e crediti</button></li>
-      <li><a href="https://github.com/lorenzomp7/FakeMaps" target="_blank" rel="noopener"><svg class="ic"><use href="assets/icons.svg#i-link"/></svg>Codice sorgente</a></li>
+      <li><button data-action="show-about"><svg class="ic"><use href="assets/icons.svg#i-info"/></svg><span data-i18n="drawer.about">About and credits</span></button></li>
+      <li><a href="https://github.com/lorenzomp7/FakeMaps" target="_blank" rel="noopener"><svg class="ic"><use href="assets/icons.svg#i-link"/></svg><span data-i18n="drawer.source">Source code</span></a></li>
     </ul>
   </nav>
 
